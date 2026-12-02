@@ -122,7 +122,7 @@
               <p>B: No, I <input type="text" id="b2b" autocomplete="off" class="bg-slate-900 border border-slate-700 rounded p-1 text-emerald-300 w-48"> the time. (not have)</p>
             </div>
             <button onclick="checkB(2, 'Have you played', 'haven\'t had')" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 rounded transition">Check #2</button>
-            <p id="fbB2" class="min-h-[16px] font-bold"></p>
+            <div id="fbB2" class="min-h-[16px]"></div>
           </div>
 
           <!-- Conv 3 -->
@@ -133,7 +133,7 @@
               <p>B: Actually, I <input type="text" id="b3b" autocomplete="off" class="bg-slate-900 border border-slate-700 rounded p-1 text-emerald-300 w-48"> any yet. (not see)</p>
             </div>
             <button onclick="checkB(3, 'have you been', 'haven\'t seen')" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 rounded transition">Check #3</button>
-            <p id="fbB3" class="min-h-[16px] font-bold"></p>
+            <div id="fbB3" class="min-h-[16px]"></div>
           </div>
 
           <!-- Conv 4 -->
@@ -144,7 +144,7 @@
               <p>B: No, I <input type="text" id="b4b" autocomplete="off" class="bg-slate-900 border border-slate-700 rounded p-1 text-emerald-300 w-48"> to any parties for quite a while. (not go)</p>
             </div>
             <button onclick="checkB(4, 'Have you been', 'haven\'t gone')" class="bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold px-3 py-1 rounded transition">Check #4</button>
-            <p id="fbB4" class="min-h-[16px] font-bold"></p>
+            <div id="fbB4" class="min-h-[16px]"></div>
           </div>
         </div>
       </div>
@@ -182,6 +182,7 @@
 
   <script>
     let globalScore = 0;
+    const completedB = new Set(); // Evita sumar puntos repetidos en el mismo ejercicio
 
     function switchTab(tabId) {
       document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
@@ -207,22 +208,48 @@
       speakText(elem.textContent);
     }
 
-    const norm = (str) => str.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()']/g, "").toLowerCase().replace(/\s+/g, " ");
+    // Normaliza el texto y expande contracciones comunes para evaluar formas equivalentes
+    const norm = (str) => {
+      return str
+        .trim()
+        .toLowerCase()
+        .replace(/’/g, "'")
+        .replace(/haven't/g, "have not")
+        .replace(/hasn't/g, "has not")
+        .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()']/g, "")
+        .replace(/\s+/g, " ");
+    };
 
     function checkB(id, expA, expB) {
-      const valA = document.getElementById(`b${id}a`).value;
-      const valB = document.getElementById(`b${id}b`).value;
+      const inputA = document.getElementById(`b${id}a`);
+      const inputB = document.getElementById(`b${id}b`);
       const fb = document.getElementById(`fbB${id}`);
 
-      if (norm(valA) === norm(expA) && norm(valB) === norm(expB)) {
-        fb.textContent = "🎯 Correct!";
-        fb.className = "text-xs font-mono text-emerald-400 font-bold";
-        globalScore += 15;
-        document.getElementById('score').textContent = globalScore;
+      const isCorrectA = norm(inputA.value) === norm(expA);
+      const isCorrectB = norm(inputB.value) === norm(expB);
+
+      // Resalta visualmente cada caja de texto según si es correcta o no
+      inputA.className = `bg-slate-900 border rounded p-1 w-48 ${isCorrectA ? 'border-emerald-500 text-emerald-300' : 'border-rose-500 text-rose-300'}`;
+      inputB.className = `bg-slate-900 border rounded p-1 w-48 ${isCorrectB ? 'border-emerald-500 text-emerald-300' : 'border-rose-500 text-rose-300'}`;
+
+      if (isCorrectA && isCorrectB) {
+        fb.innerHTML = `<p class="text-xs font-mono text-emerald-400 font-bold">🎯 Correct! Great job.</p>`;
+        if (!completedB.has(id)) {
+          globalScore += 15;
+          document.getElementById('score').textContent = globalScore;
+          completedB.add(id);
+        }
         speakText(`${expA} ... ${expB}`);
       } else {
-        fb.textContent = "❌ Incorrect. Try again!";
-        fb.className = "text-xs font-mono text-rose-400 font-bold";
+        // Muestra la respuesta correcta al terminar el intento
+        fb.innerHTML = `
+          <div class="mt-2 p-2.5 rounded-lg bg-slate-900 border border-rose-500/40 space-y-1">
+            <p class="text-xs font-mono text-rose-400 font-bold">❌ Incorrect. Here are the correct answers:</p>
+            <p class="text-xs font-mono text-slate-300">A: <span class="text-emerald-400 font-bold">${expA}</span></p>
+            <p class="text-xs font-mono text-slate-300">B: <span class="text-emerald-400 font-bold">${expB}</span></p>
+          </div>
+        `;
+        speakText(`${expA} ... ${expB}`);
       }
     }
 
